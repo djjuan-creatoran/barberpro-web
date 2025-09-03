@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>BarberPro — Premium Black</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@tanstack/react-router@1.45.7/build/umd/index.production.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.6.8/dist/axios.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              bg: '#0b0b0c',
+              panel: '#141416',
+              gold: '#DAA520',
+              text: '#E6E6E6',
+              sub: '#9CA3AF'
+            },
+            boxShadow: {
+              soft: '0 10px 25px rgba(0,0,0,0.35)'
+            },
+            borderRadius: {
+              '2xl': '1.25rem'
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+      body { background: #0b0b0c; color: #E6E6E6; }
+      .card { background: #141416; border: 1px solid #1f1f22; }
+      .btn-gold { background:#DAA520; color:#0b0b0c; }
+      .btn-gold:hover { filter: brightness(1.05); }
+      .input { background:#0f0f11; border:1px solid #1f1f22; color:#E6E6E6; }
+    </style>
+  </head>
+  <body class="min-h-screen">
+    <div id="root"></div>
+
+    <script type="text/javascript">
+      const e = React.createElement;
+
+      // Simple state store
+      const Store = React.createContext();
+
+      const mock = {
+        me: { id: 1, name: "Rodrigo", role: "owner" },
+        metrics: { revenue: 12450, customers: 156, lowStock: 3, points: 1280 },
+        schedule: [
+          { time: '09:00', customer: 'João Silva', service: 'Corte + Barba' },
+          { time: '09:30', customer: 'Maria Santos', service: 'Hidratação' },
+          { time: '10:00', customer: 'Pedro Souza', service: 'Corte' },
+          { time: '11:00', customer: 'Lucas Alves', service: 'Combo' },
+          { time: '12:00', customer: 'Ana Paula', service: 'Combo' }
+        ],
+        customers: [
+          { id: 1, name: 'João Silva', points: 320, level: 'Ouro' },
+          { id: 2, name: 'Maria Santos', points: 120, level: 'Prata' },
+          { id: 3, name: 'Pedro Souza', points: 80, level: 'Bronze' }
+        ],
+        services: [
+          { id: 1, name: 'Corte', price: 40, duration: 30 },
+          { id: 2, name: 'Barba', price: 30, duration: 25 },
+          { id: 3, name: 'Combo Corte + Barba', price: 65, duration: 55 },
+          { id: 4, name: 'Hidratação', price: 45, duration: 35 }
+        ],
+        stock: [
+          { id: 1, name: 'Lâmina', qty: 18 },
+          { id: 2, name: 'Shampoo', qty: 6 },
+          { id: 3, name: 'Cera Modeladora', qty: 2 }
+        ]
+      };
+
+      function Sidebar({ onNavigate, current }){
+        const items = [
+          ['dashboard','Dashboard'],
+          ['bookings','Agendamentos'],
+          ['clients','Clientes'],
+          ['services','Serviços & Preços'],
+          ['stock','Estoque'],
+          ['loyalty','Fidelidade'],
+          ['settings','Configurações']
+        ];
+        return e('aside',{className:'hidden md:flex flex-col w-64 p-4 gap-2'}, 
+          e('div',{className:'flex items-center gap-2 px-3 py-2'}, 
+            e('div',{className:'h-8 w-1.5 rounded-full bg-gold'}),
+            e('span',{className:'text-xl font-semibold'},'BarberPro')
+          ),
+          items.map(([key,label]) => e('button',{
+              key, onClick:()=>onNavigate(key),
+              className: 'text-left px-3 py-2 rounded-xl transition card hover:shadow-soft ' + (current===key?'ring-1 ring-gold':'')
+            }, label))
+        );
+      }
+
+      function Card({children, className=''}){
+        return e('div',{className:'card rounded-2xl p-4 '+className},children);
+      }
+
+      function Metric({label, value}){
+        return e(Card,{className:'flex flex-col gap-1'},[
+          e('div',{key:'v', className:'text-2xl font-bold'}, value),
+          e('div',{key:'l', className:'text-sm text-sub'}, label)
+        ]);
+      }
+
+      function Dashboard(){
+        const {data} = React.useContext(Store);
+        return e('div',{className:'grid grid-cols-1 lg:grid-cols-4 gap-4'},
+          e('div',{className:'lg:col-span-4'},
+            e('h1',{className:'text-3xl font-bold'} , `Olá, ${data.me.name}!`)
+          ),
+          e(Metric,{label:'Faturamento do mês', value:`R$ ${data.metrics.revenue.toLocaleString('pt-BR')}`}),
+          e(Metric,{label:'Clientes atendidos', value:data.metrics.customers}),
+          e(Metric,{label:'Produtos em falta', value:data.metrics.lowStock}),
+          e(Metric,{label:'Pontos distribuídos', value:data.metrics.points}),
+          e(Card,{className:'lg:col-span-4'},[
+            e('div',{key:'title', className:'mb-3 text-xl font-semibold'},'Agenda do dia'),
+            e('div',{key:'list', className:'flex flex-col gap-2'},
+              ...data.schedule.map((s,i)=> e('div',{key:i,className:'flex items-center justify-between card px-3 py-2 rounded-xl'},
+                [
+                  e('div',{key:'l', className:'flex gap-4'},[
+                    e('span',null,s.time),
+                    e('span',{className:'font-semibold'},s.customer)
+                  ]),
+                  e('div',{key:'r', className:'flex items-center gap-4'},[
+                    e('span',{className:'text-sub'},s.service),
+                    e('button',{className:'btn-gold px-3 py-1.5 rounded-xl text-sm font-medium'},'Confirmar presença')
+                  ])
+                ]))
+            )
+          ])
+        );
+      }
+
+      function Bookings(){
+        const {data} = React.useContext(Store);
+        const [form, setForm] = React.useState({serviceId:1, date:'', time:'', customer:''});
+        const onSubmit = (ev)=>{ ev.preventDefault(); alert('Agendamento criado (simulação).'); };
+        return e('div',{className:'grid gap-4'},
+          e(Card,null,[
+            e('div',{className:'text-xl font-semibold mb-3'},'Novo Agendamento'),
+            e('form',{onSubmit, className:'grid md:grid-cols-4 gap-3'},[
+              e('input',{key:'name', required:true, placeholder:'Nome do cliente', className:'input px-3 py-2 rounded-xl'}),
+              e('select',{key:'service', className:'input px-3 py-2 rounded-xl'},
+                data.services.map(s=> e('option',{key:s.id, value:s.id}, `${s.name} — R$ ${s.price}`))
+              ),
+              e('input',{key:'date', type:'date', className:'input px-3 py-2 rounded-xl'}),
+              e('input',{key:'time', type:'time', className:'input px-3 py-2 rounded-xl'}),
+              e('button',{key:'btn', type:'submit', className:'btn-gold px-4 py-2 rounded-xl font-medium md:col-span-4'},'Salvar')
+            ])
+          ]),
+          e(Card,null,[
+            e('div',{className:'text-xl font-semibold mb-3'},'Agendamentos de hoje'),
+            e('div',{className:'flex flex-col gap-2'},
+              ...data.schedule.map((s,i)=> e('div',{key:i,className:'flex items-center justify-between card px-3 py-2 rounded-xl'},
+                [ e('div',null,`${s.time} — ${s.customer}`),
+                  e('div',null,s.service),
+                  e('div',{className:'flex gap-2'},
+                    e('button',{className:'px-3 py-1 rounded-xl card'},'Cancelar'),
+                    e('button',{className:'btn-gold px-3 py-1 rounded-xl'},'Confirmar')
+                  )
+                ]))
+            )
+          ])
+        );
+      }
+
+      function Clients(){
+        const {data} = React.useContext(Store);
+        return e(Card,null,[
+          e('div',{className:'text-xl font-semibold mb-3'},'Clientes'),
+          e('table',{className:'w-full text-sm'},[
+            e('thead',null,
+              e('tr',null,[ 'Nome','Pontos','Nível','Ações' ].map((h,i)=> e('th',{key:i, className:'text-left py-2 text-sub font-medium'},h)))
+            ),
+            e('tbody',null,
+              data.customers.map(c=> e('tr',{key:c.id, className:'border-t border-neutral-800'},[
+                e('td',{className:'py-2'},c.name),
+                e('td',null,c.points),
+                e('td',null,c.level),
+                e('td',null,
+                  e('button',{className:'btn-gold px-3 py-1 rounded-xl text-sm'},'Adicionar pontos')
+                )
+              ]))
+            )
+          ])
+        ]);
+      }
+
+      function Services(){ 
+        const {data} = React.useContext(Store);
+        return e('div',{className:'grid md:grid-cols-2 gap-4'},
+          e(Card,null,[
+            e('div',{className:'text-xl font-semibold mb-3'},'Serviços & Preços'),
+            e('div',{className:'flex flex-col gap-2'},
+              ...data.services.map(s=> e('div',{key:s.id, className:'flex justify-between items-center card px-3 py-2 rounded-xl'},
+                [ e('div',null,s.name),
+                  e('div',{className:'text-sub'},`R$ ${s.price} • ${s.duration}min`),
+                  e('button',{className:'px-3 py-1 rounded-xl card'},'Editar')
+                ]))
+            )
+          ]),
+          e(Card,null,[
+            e('div',{className:'text-xl font-semibold mb-3'},'Estoque'),
+            e('div',{className:'flex flex-col gap-2'},
+              ...data.stock.map(s=> e('div',{key:s.id, className:'flex justify-between items-center card px-3 py-2 rounded-xl'},
+                [ e('div',null,s.name),
+                  e('div',null,`Qtd: ${s.qty}`),
+                  e('button',{className:'btn-gold px-3 py-1 rounded-xl'},'Reposição')
+                ]))
+            )
+          ])
+        );
+      }
+
+      function Loyalty(){
+        return e(Card,null,[
+          e('div',{className:'text-xl font-semibold mb-3'},'Programa de Fidelidade'),
+          e('p',{className:'text-sub'},'Defina regras de pontos e recompensas. (Simulação no MVP)'),
+          e('div',{className:'mt-3 flex gap-2'},[
+            e('button',{className:'btn-gold px-4 py-2 rounded-xl'},'Criar recompensa'),
+            e('button',{className:'px-4 py-2 rounded-xl card'},'Regras de pontuação')
+          ])
+        ]);
+      }
+
+      function Settings(){
+        return e(Card,null,[
+          e('div',{className:'text-xl font-semibold mb-3'},'Configurações'),
+          e('p',{className:'text-sub'},'Dados da barbearia, métodos de pagamento, integrações (WhatsApp).')
+        ]);
+      }
+
+      function Topbar(){
+        const {data} = React.useContext(Store);
+        return e('div',{className:'flex justify-between items-center p-4 card rounded-2xl mb-4'},[
+          e('div',{className:'md:hidden flex items-center gap-2'},[
+            e('div',{className:'h-7 w-1.5 rounded-full bg-gold'}),
+            e('span',{className:'text-lg font-semibold'},'BarberPro')
+          ]),
+          e('div',{className:'text-sub'},'Premium Black • MVP'),
+          e('div',{className:'flex items-center gap-3'},[
+            e('span',null,data.me.name),
+            e('div',{className:'h-8 w-8 rounded-full bg-neutral-800 border border-neutral-700'})
+          ])
+        ]);
+      }
+
+      function App(){
+        const [route, setRoute] = React.useState('dashboard');
+        const [data] = React.useState(mock);
+        const content = {
+          dashboard: e(Dashboard),
+          bookings: e(Bookings),
+          clients: e(Clients),
+          services: e(Services),
+          stock: e(Services),
+          loyalty: e(Loyalty),
+          settings: e(Settings)
+        }[route] || e(Dashboard);
+
+        return e(Store.Provider,{value:{data}}, 
+          e('div',{className:'max-w-7xl mx-auto p-4 md:p-8'},[
+            e(Topbar),
+            e('div',{className:'flex gap-6'},[
+              e(Sidebar,{onNavigate:setRoute, current:route}),
+              e('main',{className:'flex-1 grid'}, content)
+            ])
+          ])
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById('root')).render(e(App));
+    </script>
+  </body>
+</html>
